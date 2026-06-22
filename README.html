@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>TreeMigrate — Code Documentation</title>
+<style>
+  *{box-sizing:border-box;}
+  body{font-family:'Segoe UI',Arial,sans-serif;max-width:960px;margin:32px auto;
+       padding:0 24px;line-height:1.65;color:#222;background:#fff;}
+  h1{color:#0d3b6e;border-bottom:3px solid #0d3b6e;padding-bottom:8px;margin-top:0;}
+  h2{color:#1a5276;border-bottom:1px solid #aed6f1;padding-bottom:4px;margin-top:2em;}
+  h3{color:#2471a3;margin-top:1.5em;}
+  a{color:#1a5276;}
+  code{background:#f0f4f8;padding:2px 6px;border-radius:3px;
+        font-family:'Cascadia Code','Consolas',monospace;font-size:0.88em;}
+  pre{background:#f0f4f8;border-left:4px solid #1a5276;padding:16px;
+       border-radius:0 6px 6px 0;overflow-x:auto;}
+  pre code{background:none;padding:0;font-size:0.85em;}
+  table{border-collapse:collapse;width:100%;margin:1em 0;font-size:0.92em;}
+  th{background:#0d3b6e;color:#fff;padding:9px 14px;text-align:left;}
+  td{padding:8px 14px;border-bottom:1px solid #d5e8f5;}
+  tr:nth-child(even){background:#f7fbff;}
+  tr:hover{background:#eaf4fb;}
+  blockquote{border-left:4px solid #aed6f1;margin:0;padding:6px 20px;
+              background:#f7fbff;color:#555;border-radius:0 4px 4px 0;}
+  .badge{display:inline-block;padding:2px 9px;border-radius:12px;
+          font-size:0.78em;font-weight:bold;margin:2px;}
+  hr{border:none;border-top:1px solid #d5e8f5;margin:2em 0;}
+  /* highlight selftest and --oracle flags */
+  strong{color:#1a5276;}
+</style>
+</head>
+<body>
+<h1 id="treemigrate">TreeMigrate</h1>
+<p><strong>Unsupervised Rule Clustering for Conflict-Free Migration of Listed-Rule Firewalls to Tree-Rule Structure</strong></p>
+<p><a href="https://link.springer.com/journal/10207"><img alt="Paper" src="https://img.shields.io/badge/Paper-IJIS%20Springer-blue" /></a>
+<a href="https://www.python.org/"><img alt="Python" src="https://img.shields.io/badge/Python-3.9%2B-green" /></a></p>
+<blockquote>
+<p><strong>Author:</strong> Thawatchai Chomsiri<br />
+Department of Information Technology, Research Center of Information Technology for the Future,<br />
+Faculty of Informatics, Mahasarakham University, Mahasarakham, Thailand<br />
+Email: thawatchai.c@msu.ac.th | ORCID: <a href="https://orcid.org/0000-0001-5998-9376">0000-0001-5998-9376</a></p>
+</blockquote>
+<hr />
+<h2 id="overview">Overview</h2>
+<p>TreeMigrate is a verified four-stage pipeline for migrating legacy <strong>listed-rule firewalls</strong> to conflict-free <strong>Tree-Rule structure</strong>.</p>
+<p><strong>Key results on ClassBench rulesets:</strong>
+- Stage 2: 100% policy-equivalence verification on all tested rulesets
+- Stage 3: 37.9%–93.9% tree-size reduction over distinct-count baseline (FW/IPC family)
+- Formal proof: policy preserved regardless of clustering quality or ordering choice</p>
+<hr />
+<h2 id="repository-structure">Repository Structure</h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>treemigrate.py</code></td>
+<td>Full pipeline Stage 1–4 — <strong>main experiment script</strong></td>
+</tr>
+<tr>
+<td><code>anomaly_resolver.py</code></td>
+<td>Stage 2: anomaly detection and resolution</td>
+</tr>
+<tr>
+<td><code>ordering_pilot.py</code></td>
+<td>Stage 3 tools, tree builder, oracle exhaustive search</td>
+</tr>
+<tr>
+<td><code>clustering_ordering.py</code></td>
+<td>Stage 1+3 standalone ablation test</td>
+</tr>
+<tr>
+<td><code>ugr16_regime_pilot.py</code></td>
+<td>UGR'16 negative result (Section 1.4 of paper)</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="installation">Installation</h2>
+<pre><code class="language-bash">pip install numpy pandas scikit-learn
+</code></pre>
+<p>Python ≥ 3.9 required. No GPU needed.</p>
+<hr />
+<h2 id="dataset-access">Dataset Access</h2>
+<h3 id="classbench-rulesets">ClassBench rulesets</h3>
+<pre><code class="language-bash">git clone --depth 1 https://github.com/neurocuts/neurocuts.git
+</code></pre>
+<p>Files used: <code>neurocuts/classbench/acl1_1k</code>, <code>acl5_1k</code>, <code>fw1_1k</code>, <code>fw5_1k</code>, <code>ipc1_1k</code></p>
+<h3 id="ugr16-netflow-dataset">UGR'16 NetFlow dataset</h3>
+<p>https://nesg.ugr.es/nesg-ugr16/ (free registration required)<br />
+File used: <code>march.week3.csv</code> (~240M flows)</p>
+<hr />
+<h2 id="quick-start-reproduce-table-1">Quick Start — Reproduce Table 1</h2>
+<pre><code class="language-bash"># Step 1: validate instruments (mandatory before running real data)
+python ordering_pilot.py --selftest
+python anomaly_resolver.py --selftest
+python treemigrate.py --selftest
+
+# Step 2: run full pipeline
+python treemigrate.py \
+  --classbench \
+    neurocuts/classbench/acl1_1k \
+    neurocuts/classbench/acl5_1k \
+    neurocuts/classbench/fw1_1k \
+    neurocuts/classbench/fw5_1k \
+    neurocuts/classbench/ipc1_1k \
+  --sample 200 --oracle --verbose
+</code></pre>
+<p>Expected runtime: ~3 minutes on a laptop CPU.</p>
+<h3 id="output-columns">Output columns</h3>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>n_orig</code></td>
+<td>Original rule count</td>
+</tr>
+<tr>
+<td><code>n_anom</code></td>
+<td>Anomaly pairs detected</td>
+</tr>
+<tr>
+<td><code>n_res</code></td>
+<td>Rules after Stage 2 resolution</td>
+</tr>
+<tr>
+<td><code>s2_ok</code></td>
+<td>✓✓ = policy-equivalent AND anomaly-free</td>
+</tr>
+<tr>
+<td><code>k</code> / <code>sil</code></td>
+<td>HAC cluster count / silhouette score</td>
+</tr>
+<tr>
+<td><code>sz_rnd</code></td>
+<td>Tree nodes under random ordering</td>
+</tr>
+<tr>
+<td><code>sz_dc</code></td>
+<td>Tree nodes under distinct-count heuristic</td>
+</tr>
+<tr>
+<td><code>sz_local</code></td>
+<td>Tree nodes under local-greedy ordering (ours)</td>
+</tr>
+<tr>
+<td><code>sz_opt</code></td>
+<td>Oracle optimal node count</td>
+</tr>
+<tr>
+<td><code>gain_dc</code></td>
+<td><code>(sz_dc − sz_local) / sz_dc</code></td>
+</tr>
+<tr>
+<td><code>policy</code></td>
+<td>✓ = Stage 4 policy-equivalence check passed</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="reproduce-table-2-ordering-sensitivity">Reproduce Table 2 (Ordering Sensitivity)</h2>
+<pre><code class="language-bash">python ordering_pilot.py \
+  --classbench \
+    neurocuts/classbench/acl1_1k \
+    neurocuts/classbench/fw1_1k \
+    neurocuts/classbench/ipc1_1k \
+  --sample 200
+</code></pre>
+<hr />
+<h2 id="reproduce-figure-5-ugr16-negative-result">Reproduce Figure 5 (UGR'16 Negative Result)</h2>
+<pre><code class="language-bash"># Edit CONFIG in ugr16_regime_pilot.py:
+#   SUBWINDOW_SECONDS = 300
+#   INTERVAL_SECONDS  = 3600
+
+python ugr16_regime_pilot.py --selftest
+python ugr16_regime_pilot.py \
+  --csv march.week3.csv \
+  --sweep 600 1800 3600 7200 14400 21600
+</code></pre>
+<p>Expected runtime: ~20–30 minutes.</p>
+<hr />
+<h2 id="script-reference">Script Reference</h2>
+<h3 id="treemigratepy"><code>treemigrate.py</code></h3>
+<pre><code>python treemigrate.py --classbench FILE [FILE ...] [--sample N] [--oracle] [--verbose] [--selftest]
+
+  --classbench    ClassBench ruleset file(s)
+  --sample N      Max rules per file (default: 200)
+  --oracle        Exhaustive optimal ordering (120 permutations); use for n ≤ 300
+  --verbose       Per-stage progress bars with ETA
+  --selftest      Validate on synthetic zone-based data
+</code></pre>
+<h3 id="anomaly_resolverpy"><code>anomaly_resolver.py</code></h3>
+<pre><code>python anomaly_resolver.py --classbench FILE [FILE ...] [--sample N] [--selftest]
+
+  --classbench    ClassBench ruleset file(s)
+  --sample N      Max rules per file (default: 500)
+  --selftest      Validate detection: shadowing / redundancy / correlation
+</code></pre>
+<h3 id="ordering_pilotpy"><code>ordering_pilot.py</code></h3>
+<pre><code>python ordering_pilot.py --classbench FILE [FILE ...] [--sample N] [--selftest]
+python ordering_pilot.py --synth N [--nsets K]
+
+  --classbench    ClassBench ruleset file(s)
+  --sample N      Max rules per file
+  --synth N       Generate N-rule synthetic rulesets instead
+  --nsets K       Number of synthetic sets (default: 20)
+  --selftest      Validate sensitivity detection on flat vs structured rulesets
+</code></pre>
+<h3 id="ugr16_regime_pilotpy"><code>ugr16_regime_pilot.py</code></h3>
+<pre><code>python ugr16_regime_pilot.py --csv FILE [FILE ...] [--sweep N [N ...]] [--selftest]
+
+  --csv           UGR'16 NetFlow CSV file(s)
+  --sweep         Interval lengths (seconds) to compare in one run
+  --selftest      Validate on synthetic regime / stationary cases
+
+CONFIG (edit before running):
+  SUBWINDOW_SECONDS = 300     Sub-window size (5 min recommended)
+  INTERVAL_SECONDS  = 3600    Reorder period (must be multiple of SUBWINDOW)
+</code></pre>
+<h3 id="clustering_orderingpy"><code>clustering_ordering.py</code></h3>
+<pre><code>python clustering_ordering.py --classbench FILE [FILE ...] [--sample N] [--selftest]
+
+  --classbench    ClassBench ruleset file(s)
+  --sample N      Max rules per file (default: 300)
+  --selftest      Validate clustering ordering on synthetic structured data
+</code></pre>
+<hr />
+<h2 id="known-limitations">Known Limitations</h2>
+<ol>
+<li><strong>High-density rulesets:</strong> Full correlation-split resolution is practical for ≤500 anomaly pairs. ClassBench fw1 at full scale (857 rules, 13,068 pairs) automatically uses lightweight mode.</li>
+<li><strong>ACL rulesets:</strong> Local-greedy underperforms distinct-count on rulesets with 100% source-port wildcards and /32 IP specificity. Use distinct-count for ACL-type deployments.</li>
+<li><strong>Oracle scalability:</strong> Exhaustive 120-ordering search is practical for n ≤ 300 rules.</li>
+</ol>
+<hr />
+<h2 id="troubleshooting">Troubleshooting</h2>
+<table>
+<thead>
+<tr>
+<th>Error</th>
+<th>Cause</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CONFIG ERROR: ratio = 1</code></td>
+<td>INTERVAL ≤ SUBWINDOW</td>
+<td>Set INTERVAL as multiple of SUBWINDOW</td>
+</tr>
+<tr>
+<td><code>TIMESTAMP PARSE ERROR</code></td>
+<td>UGR'16 CSV format mismatch</td>
+<td>Check <code>format=</code> in <code>aggregate()</code></td>
+</tr>
+<tr>
+<td><code>matrix: 2 sub-windows</code></td>
+<td>pandas version issue</td>
+<td><code>pip install --upgrade pandas numpy</code></td>
+</tr>
+<tr>
+<td>Pipeline hangs at <code>[S2]</code></td>
+<td>High anomaly density</td>
+<td>Fixed: lightweight mode auto-triggers at &gt;500 pairs</td>
+</tr>
+<tr>
+<td><code>sz_* = 400000</code></td>
+<td>Unresolved correlations cause tree explosion</td>
+<td>Expected for high-density rulesets</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="citation">Citation</h2>
+<pre><code class="language-bibtex">@article{Chomsiri2025treemigrate,
+  author  = {Thawatchai Chomsiri},
+  title   = {Unsupervised Rule Clustering for Conflict-Free Migration
+             of Listed-Rule Firewalls to Tree-Rule Structure},
+  journal = {International Journal of Information Security},
+  year    = {2025},
+  note    = {Under review}
+}
+</code></pre>
+<hr />
+<h2 id="tree-rule-firewall-series">Tree-Rule Firewall Series</h2>
+<table>
+<thead>
+<tr>
+<th>Year</th>
+<th>Paper</th>
+<th>Venue</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2012</td>
+<td>Limitation of Listed-Rule Firewall and the Design of Tree-Rule Firewall</td>
+<td>IDCS, LNCS 7646</td>
+</tr>
+<tr>
+<td>2014</td>
+<td>Improving Cloud Network Security Using the Tree-Rule Firewall</td>
+<td>Future Generation Computer Systems</td>
+</tr>
+<tr>
+<td>2014</td>
+<td>A Stateful Mechanism for the Tree-Rule Firewall</td>
+<td>IEEE TrustCom</td>
+</tr>
+<tr>
+<td>2016</td>
+<td>An Improvement of Tree-Rule Firewall for a Large Network</td>
+<td>IEEE TrustCom</td>
+</tr>
+<tr>
+<td>2020</td>
+<td>Hybrid Tree-Rule Firewall for High Speed Data Transmission</td>
+<td>IEEE Trans. Cloud Computing</td>
+</tr>
+<tr>
+<td><strong>2025</strong></td>
+<td><strong>TreeMigrate (this work)</strong></td>
+<td><strong>IJIS (under review)</strong></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="ai-disclosure">AI Disclosure</h2>
+<p>Claude (Anthropic) was used for LaTeX typesetting, code scaffolding, and copy-editing. All research design, mathematical proofs, experimental results, and scientific conclusions are solely those of the author.</p>
+<h2 id="license">License</h2>
+<p>MIT License</p>
+</body>
+</html>
